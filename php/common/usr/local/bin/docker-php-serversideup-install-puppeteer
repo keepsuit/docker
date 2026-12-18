@@ -11,10 +11,10 @@ else
 fi
 
 if [ "$ID" = "debian" ]; then
-	curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
+	curl -fsSL https://deb.nodesource.com/setup_26.x | bash -
 fi
 
-docker-php-serversideup-dep-install-alpine "nodejs npm chromium"
+docker-php-serversideup-dep-install-alpine "nodejs-current npm chromium"
 docker-php-serversideup-dep-install-debian "nodejs chromium"
 
 PUPPETEER_SKIP_DOWNLOAD=true npm install --location=global puppeteer
