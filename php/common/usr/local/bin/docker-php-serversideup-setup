@@ -38,7 +38,7 @@ else
 fi
 
 # PIE enabling goes through docker-php-ext-enable, whose apk call fails on alpine (nginx repo tag) and leaves a duplicate ini
-pie install --skip-enable-extension bsn4/grpc extport/protobuf open-telemetry/ext-opentelemetry imagick/imagick amphp/uv
+pie install --skip-enable-extension bsn4/grpc google/protobuf-ext open-telemetry/ext-opentelemetry imagick/imagick amphp/uv
 for ext in grpc protobuf opentelemetry imagick uv; do
 	echo "extension=$ext" >"$PHP_INI_DIR/conf.d/docker-php-ext-$ext.ini"
 done
