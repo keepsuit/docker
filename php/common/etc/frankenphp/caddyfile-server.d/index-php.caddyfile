@@ -1,6 +1,6 @@
 # Upstream only redirects /index.php/<path>: the bare front controller would serve the home page twice.
 @index-php-root {
 	method GET HEAD
-	path /index.php
+	path /index.php /index.php/
 }
 redir @index-php-root /{?query} 301
