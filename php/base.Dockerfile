@@ -50,7 +50,7 @@ RUN if [ "$VARIANT" = "fpm" ]; then \
 
 COPY --chmod=755 common/ /
 
-RUN if [ "$VARIANT" = "fpm" ]; then rm -rf /etc/frankenphp; fi
+RUN if [ "$VARIANT" = "fpm" ]; then rm -rf /etc/frankenphp; else rm -rf /etc/nginx; fi
 
 # opcache.file_cache needs the directory to exist and be writable
 RUN mkdir -p /var/cache/opcache && chown www-data:www-data /var/cache/opcache
