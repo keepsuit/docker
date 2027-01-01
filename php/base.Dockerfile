@@ -50,7 +50,8 @@ RUN if [ "$VARIANT" = "fpm" ]; then \
 
 COPY --chmod=755 common/ /
 
-RUN if [ "$VARIANT" = "fpm" ]; then rm -rf /etc/frankenphp; else rm -rf /etc/nginx; fi
+# COPY hands the nginx directories to root, while the entrypoint writes nginx.conf as www-data
+RUN if [ "$VARIANT" = "fpm" ]; then rm -rf /etc/frankenphp && chown -R www-data:www-data /etc/nginx; else rm -rf /etc/nginx; fi
 
 # opcache.file_cache needs the directory to exist and be writable
 RUN mkdir -p /var/cache/opcache && chown www-data:www-data /var/cache/opcache
