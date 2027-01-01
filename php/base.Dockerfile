@@ -25,15 +25,11 @@ RUN install-php-extensions \
     gd \
     gettext \
     gmp \
-    imagick \
     intl \
-    opentelemetry \
-    protobuf \
     soap \
     sockets \
     sqlite3 \
-    xsl \
-    uv
+    xsl
 
 ARG PIE_VERSION
 RUN curl -fL https://github.com/php/pie/releases/download/${PIE_VERSION}/pie.phar -o /usr/local/bin/pie \
@@ -54,7 +50,8 @@ RUN if [ "$VARIANT" = "fpm" ]; then \
 
 COPY --chmod=755 common/ /
 
-RUN if [ "$VARIANT" = "fpm" ]; then rm -rf /etc/frankenphp; fi
+# COPY hands the nginx directories to root, while the entrypoint writes nginx.conf as www-data
+RUN if [ "$VARIANT" = "fpm" ]; then rm -rf /etc/frankenphp && chown -R www-data:www-data /etc/nginx; else rm -rf /etc/nginx; fi
 
 # opcache.file_cache needs the directory to exist and be writable
 RUN mkdir -p /var/cache/opcache && chown www-data:www-data /var/cache/opcache
