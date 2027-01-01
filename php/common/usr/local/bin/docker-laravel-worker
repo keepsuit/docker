@@ -6,6 +6,7 @@ APP_BASE_DIR="${APP_BASE_DIR:-/app}"
 SUPERCRONIC="${SUPERCRONIC:-/usr/local/bin/supercronic}"
 SUPERCRONIC_CRONTAB="/tmp/crontab"
 SCHEDULE_WHISPER="${SCHEDULE_WHISPER:-auto}"
+SCHEDULE_OFFSET="${SCHEDULE_OFFSET:-auto}"
 
 usage() {
 	echo "Usage: docker-laravel-worker queue|horizon|scheduler|combined [--queue=default] [queue options]" >&2
@@ -60,11 +61,46 @@ schedule_run_command() {
 	esac
 }
 
+# schedule:run repeats sub-minute tasks only until the end of the current minute:
+# starting late would skip their first runs. An unreadable schedule counts as one.
+schedule_can_start_late() {
+	tasks="$(php artisan schedule:list --no-ansi --no-interaction 2>/dev/null)" || return 1
+
+	! printf '%s\n' "$tasks" | grep -Eq '^ *([^ ]+ +){5}[0-9]+s '
+}
+
+# Second of the minute schedule:run starts at. Applications sharing a server would
+# otherwise all start at second 0 and compete for the CPU. It is the same on every
+# start, so a deploy does not run a minute twice, and stops at 44 to leave slow
+# starts the time to boot within their minute.
+schedule_offset() {
+	case "$SCHEDULE_OFFSET" in
+	auto)
+		if schedule_can_start_late; then
+			checksum="$(printf '%s' "${APP_URL:-$(hostname)}" | cksum | cut -d ' ' -f 1)"
+			echo "$((checksum % 45))"
+		else
+			echo 0
+		fi
+		;;
+
+	[0-9] | [1-5][0-9])
+		echo "$SCHEDULE_OFFSET"
+		;;
+
+	*)
+		echo "invalid SCHEDULE_OFFSET value: $SCHEDULE_OFFSET; expected auto or a second from 0 to 59" >&2
+		exit 64
+		;;
+	esac
+}
+
 write_crontab() {
 	scheduler_command="$(schedule_run_command)"
+	scheduler_offset="$(schedule_offset)"
 
 	cat >"$SUPERCRONIC_CRONTAB" <<EOF
-* * * * * cd "$APP_BASE_DIR" && $scheduler_command
+$scheduler_offset * * * * * * cd "$APP_BASE_DIR" && $scheduler_command
 EOF
 
 	if [ ! -s "$SUPERCRONIC_CRONTAB" ]; then
